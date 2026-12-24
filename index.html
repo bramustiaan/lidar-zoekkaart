@@ -49,8 +49,12 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 #toggle{display:none}
 .leaflet-container{font:inherit}
 .leaflet-popup-content textarea{min-height:70px;margin:6px 0}
-.leaflet-popup-content a{color:var(--blue)}
+.leaflet-popup-content a{color:light-dark(#0b4f8a,#8cbcff)}
 .mark-mode #map{cursor:crosshair}
+.mon{font-size:14px;line-height:1.45}.mon>b{font-size:15px;display:block;margin-bottom:2px}.mon div{margin:3px 0}.mon p{margin:8px 0}
+.mon details summary{cursor:pointer;color:light-dark(#0b4f8a,#8cbcff);font-weight:600;min-height:32px;display:flex;align-items:center}
+.mon .nogo{color:#c1121f;font-weight:600;margin-top:8px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .gps a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;cursor:pointer}
 .gps a.on{background:#0b4f8a!important;color:#fff!important}
 @media(max-width:800px){
@@ -243,14 +247,43 @@ $('sitesOn').addEventListener('change',e=>e.target.checked?siteLayer.addTo(map):
 
 // Rijksmonumenten (vlakken) van de RCE
 const monLayer=L.layerGroup().addTo(map);
-fetch('https://service.pdok.nl/rce/ps-ch/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=ps-ch:rce_inspire_polygons&outputFormat=application/json&bbox=190000,420000,245000,470000,urn:ogc:def:crs:EPSG::28992')
- .then(r=>r.json()).then(gj=>{
+// Naam en beschrijving per monumentnummer (opgehaald uit de linked data van de RCE, zie monumenten-info.json)
+const monInfo=fetch('monumenten-info.json').then(r=>r.json()).catch(()=>({}));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function monTitle(m,fallback){
+ if(m.n) return m.n;
+ if(m.a==='archeologisch'&&m.o){const s=m.o.split(/Datering:|\.\s/)[0].replace(/^Terrein waarin\s*(de\s)?/i,'').trim();if(s)return cap(s)}
+ const f=[...new Set((m.f||'').split(';').map(x=>x.replace(/\s*\([A-Z0-9]+\)\s*$/,'').trim()).filter(Boolean))].join(', ');
+ return f||fallback||'Rijksmonument';
+}
+function monPopup(f,m){
+ const nr=f.properties.ciCitation.replace(/\/$/,'').split('/').pop();
+ const arch=m.a==='archeologisch';
+ const dat=(m.o||'').match(/Datering:\s*([^\n]*?)(\.|$)/);
+ const plaats=[m.p,m.g&&!(m.p||'').includes(m.g)?m.g:''].filter(Boolean).join(', ');
+ const txt=(m.o||'').trim(), kort=txt.length>320?txt.slice(0,320).replace(/\s\S*$/,'')+'...':txt;
+ const para=s=>esc(s).replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+ return `<div class="mon"><b>${esc(monTitle(m,f.properties.text))}</b>
+ <div class="mut">${arch?'Archeologisch rijksmonument':'Rijksmonument'}${plaats?' · '+esc(plaats):''}${m.d?' · beschermd sinds '+esc(m.d):''}</div>
+ ${dat?`<div><b>Datering:</b> ${esc(dat[1])}</div>`:''}
+ ${m.c?`<div><b>Onderdeel van:</b> ${esc(m.c)}</div>`:''}
+ ${m.f&&!arch?`<div><b>Oorspronkelijke functie:</b> ${esc(m.f.replace(/\s*\([A-Z0-9]+\)/g,''))}</div>`:''}
+ ${txt&&!arch?`<p>${para(kort)}</p>${txt.length>320?`<details><summary>Volledige beschrijving</summary><p>${para(txt)}</p></details>`:''}`:''}
+ ${txt&&arch?`<p>${para(txt)}</p>`:''}
+ <div class="nogo">Beschermd: niet zoeken of graven.</div>
+ <a href="${esc(f.properties.ciCitation)}" target="_blank" rel="noopener">Monumentenregister nr. ${esc(nr)}</a></div>`;
+}
+Promise.all([fetch('https://service.pdok.nl/rce/ps-ch/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=ps-ch:rce_inspire_polygons&outputFormat=application/json&bbox=190000,420000,245000,470000,urn:ogc:def:crs:EPSG::28992').then(r=>r.json()),monInfo])
+ .then(([gj,info])=>{
   const conv=c=>typeof c[0]==='number'?proj4('EPSG:28992','WGS84',c):c.map(conv);
   for(const f of gj.features){
    if(f.properties.namespace!=='nlps-rijksmonumenten') continue;
    f.geometry.coordinates=conv(f.geometry.coordinates);
-   L.geoJSON(f,{style:{color:'#c1121f',weight:3,dashArray:'8 5',fillColor:'#c1121f',fillOpacity:.07}})
-    .bindPopup(`<b>${esc(f.properties.text||'Rijksmonument')}</b><br>Beschermd rijksmonument: niet zoeken of graven.<br><a href="${esc(f.properties.ciCitation)}" target="_blank" rel="noopener">Monumentenregister</a>`)
+   const nr=f.properties.ciCitation.replace(/\/$/,'').split('/').pop(), m=info[nr]||{};
+   const arch=m.a==='archeologisch';
+   L.geoJSON(f,{style:{color:'#c1121f',weight:arch?4:2,dashArray:arch?null:'8 5',fillColor:'#c1121f',fillOpacity:arch?.18:.07}})
+    .bindPopup(()=>monPopup(f,m),{maxWidth:340,maxHeight:380})
+    .bindTooltip(esc(monTitle(m,f.properties.text)),{sticky:true})
     .addTo(monLayer);
   }
  }).catch(()=>{$('monOn').parentElement.insertAdjacentHTML('afterend','<p class="mut">Monumenten konden niet worden geladen.</p>')});
