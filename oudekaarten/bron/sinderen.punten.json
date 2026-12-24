@@ -1,0 +1,70 @@
+{
+ "punten": [
+  {
+   "tekening": [
+    708,
+    622
+   ],
+   "rd": [
+    228048.4,
+    435288.7
+   ],
+   "wat": "Weg verlaat de gracht (noordoosthoek gracht)"
+  },
+  {
+   "tekening": [
+    548,
+    742
+   ],
+   "rd": [
+    228039.8,
+    435208.1
+   ],
+   "wat": "Zuidoosthoek gracht"
+  },
+  {
+   "tekening": [
+    318,
+    522
+   ],
+   "rd": [
+    227921.7,
+    435214.6
+   ],
+   "wat": "Zuidwesthoek gracht"
+  },
+  {
+   "tekening": [
+    385,
+    38
+   ],
+   "rd": [
+    227881.9,
+    435414.3
+   ],
+   "wat": "Kruising Kasteelweg en Rentmeesterlaan"
+  },
+  {
+   "tekening": [
+    722,
+    210
+   ],
+   "rd": [
+    227991.5,
+    435405.2
+   ],
+   "wat": "Noordoosthoek tuin (einde greppel)"
+  },
+  {
+   "tekening": [
+    855,
+    215
+   ],
+   "rd": [
+    228009.2,
+    435418.6
+   ],
+   "wat": "Kruising Kasteelweg en Kapelweg"
+  }
+ ]
+}

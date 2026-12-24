@@ -21,6 +21,10 @@ ongeveer een minuut online.
 - `archeologie-oij.json`: dubbelbestemmingen Waarde - Archeologie uit het bestemmingsplan Buitengebied
   Oude IJsselstreek 2017 (GML van ruimtelijkeplannen.nl, RD, vereenvoudigd op 0,75 m). Alleen buitengebied.
   De PDOK-WMS `kadaster/plu` toont alle dubbelbestemmingen en negeert filters, daarom een eigen bestand.
+- `oudekaarten.json` + `oudekaarten/`: laag "Losse oude kaarten" (foto's van oude kaarten, rechtgezet).
+  Bron en vaste punten (tekening-px naar RD) in `oudekaarten/bron/<naam>.jpg` en `.punten.json`;
+  `python tools/oude_kaart.py <naam> "<titel>" "<bron>"` maakt `<naam>.webp` en werkt de lijst bij.
+  Kies vaste punten die in de hoogtedata te zien zijn (kruisingen, grachthoeken). Sinderen: rest 7 tot 23 m.
 - `sw.js`: service worker. **Verhoog `CACHE` (zoekkaart-vN) bij elke release**, anders zien
   geïnstalleerde apps de oude versie.
 - `tools/analyse_plek.py naam x_rd y_rd [grootte_m] [contrast]`: maakt beelden (lokaal reliëf 10 en 25 m,

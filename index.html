@@ -116,6 +116,9 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 <option>1815</option><option selected>1850</option><option>1870</option><option>1900</option><option>1920</option>
 </select></div>
 <label>Doorzichtigheid oude kaart <input type="range" id="hop" min="0" max="100" value="70"></label>
+<label><input type="checkbox" id="okOn"> Losse oude kaarten (kasteeltekeningen)</label>
+<div id="okList" class="anlist"></div>
+<p class="mut" id="okInfo" hidden></p>
 <p class="mut">Tip: zet de kaart van 1850 aan en zoek gebouwen of grachten die nu verdwenen zijn. Leg daarna de hoogtedata eroverheen.</p>
 </section>
 
@@ -253,7 +256,21 @@ function setHist(){
 }
 $('histOn').addEventListener('change',setHist);
 $('year').addEventListener('change',setHist);
-$('hop').addEventListener('input',()=>hist&&hist.setOpacity($('hop').value/100));
+$('hop').addEventListener('input',()=>{const o=$('hop').value/100;hist&&hist.setOpacity(o);okLayer.eachLayer(l=>l.setOpacity(o))});
+
+// Losse oude kaarten: foto's van oude kaarten, rechtgezet met tools/oude_kaart.py (zie oudekaarten.json)
+const okLayer=L.layerGroup();
+let OK=[];
+fetch('oudekaarten.json').then(r=>r.json()).then(j=>{
+ OK=j;
+ for(const k of OK){const b=k.bb;L.imageOverlay(k.bestand,L.latLngBounds(toLL(b[0],b[1]),toLL(b[2],b[3])),{pane:'hist',opacity:$('hop').value/100}).addTo(okLayer)}
+ $('okList').innerHTML=OK.map((k,i)=>`<button data-i="${i}">Ga naar ${esc(k.titel)}</button>`).join('');
+ $('okInfo').innerHTML=OK.map(k=>`<b>${esc(k.titel)}:</b> ${esc(k.bron)}`).join('<br>');
+}).catch(()=>{});
+$('okOn').addEventListener('change',e=>{e.target.checked?okLayer.addTo(map):map.removeLayer(okLayer);$('okInfo').hidden=!e.target.checked});
+$('okList').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const b=OK[d.dataset.i].bb;
+ $('okOn').checked=true;okLayer.addTo(map);$('okInfo').hidden=false;
+ map.fitBounds(L.latLngBounds(toLL(b[0],b[1]),toLL(b[2],b[3])));document.body.classList.remove('open')});
 
 // Kastelen
 const siteLayer=L.layerGroup().addTo(map);

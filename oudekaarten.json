@@ -1,0 +1,15 @@
+[
+ {
+  "naam": "sinderen",
+  "titel": "Huis Sinderen, oude kaart",
+  "bron": "Kaart van het kasteelterrein (bron en jaartal nog aanvullen). Rechtgezet door Claude op zes vaste punten, nauwkeurigheid ongeveer 10 tot 20 meter.",
+  "bestand": "oudekaarten/sinderen.webp",
+  "bb": [
+   227773.0,
+   435019.0,
+   228150.0,
+   435503.0
+  ],
+  "rest_m": 23.0
+ }
+]
