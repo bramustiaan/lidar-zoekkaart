@@ -1,0 +1,30 @@
+# Lidar zoekkaart Achterhoek
+
+Webapp (PWA) voor Bram en zijn broers: zoeken naar historische plekken (1400 tot 1800) rond
+Doetinchem en Ulft voor metaaldetectie. Live: https://bramustiaan.github.io/lidar-zoekkaart/
+(GitHub Pages, repo bramustiaan/lidar-zoekkaart, branch main, publiek). Een push staat binnen
+ongeveer een minuut online.
+
+## Opbouw
+- `index.html`: de hele app (Leaflet + proj4leaflet + geotiff.js van CDN), geen buildstap.
+  - Kaartstelsel: Rijksdriehoek (EPSG:28992) met het tegelraster van Kadaster Topotijdreis,
+    omdat de historische kaarten alleen zo bestaan. Andere bronnen gaan via WMS of worden
+    omgerekend (OpenStreetMap via tile.openstreetmap.de, per tegel affiene transformatie).
+    tile.openstreetmap.org zelf blokkeert verzoeken zonder Referer.
+  - Hoogtedata: AHN `dtm_05m`/`dsm_05m` via PDOK WCS, altijd 0,5 m, max 1200 x 1200 m.
+    Lokaal reliëf en schaduw worden in de browser berekend (`boxMean`, lopende sommen).
+  - `const SITES=[...]`: kastelenlijst uit Wikidata (ververs met `tools/update_sites.py`).
+- `site-info.json`: samenvatting, bescherming en bronnen per plek, op Wikidata-nummer.
+  Handmatig onderzocht; nu de 10 plekken het dichtst bij Ulft. Alleen feiten uit de bronnen.
+- `monumenten-info.json`: naam/beschrijving per rijksmonumentvlak (RCE linked data),
+  ververs met `tools/update_monumenten.py`.
+- `sw.js`: service worker. **Verhoog `CACHE` (zoekkaart-vN) bij elke release**, anders zien
+  geïnstalleerde apps de oude versie.
+- `tests/smoke.mjs`: rooktest in headless Edge (`cd tests && npm install && npm test`).
+
+## Let op
+- Rijksmonumenten die als punt in het register staan (bijvoorbeeld 16074 Slot Ulft, 16066
+  Zwanenburg, 39087 Sinderen) hebben geen rood vlak; vermeld dat in site-info.json.
+- Monument 46148 "overblijfselen van het kasteel Wisch" is het terrein van Oud-Wisch (De Heuven).
+- Teksten in de app: Nederlands, geen gedachtestreepjes als leesteken.
+- Nuttige bron voor verdwenen kastelen in Oude IJsselstreek: https://edepot.wur.nl/181215
