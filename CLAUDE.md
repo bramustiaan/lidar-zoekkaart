@@ -23,6 +23,10 @@ ongeveer een minuut online.
 - `tools/analyse_plek.py naam x_rd y_rd [grootte_m] [contrast]`: maakt beelden (lokaal reliëf 10 en 25 m,
   schaduw, kaart 1850, luchtfoto) met lettervakken in `analyses/naam/` om met Claude Code te bekijken.
   Die map staat in .gitignore.
+- `analyse/`: wat in de app komt. `vormen.json` is de kaartlaag "Claude-analyse": per vorm q (Wikidata),
+  soort (gracht, laag, kern, hoog, verboden, onzeker, modern), naam, tekst, type (line/polygon) en rd
+  (RD-coördinaten; polygon = lijst ringen, tweede ring is een gat). Vormen afleiden uit de hoogtedata
+  (contouren van lokaal reliëf), niet op het oog tekenen. Tekst en beelden per plek staan in site-info.json (an).
 - `tests/smoke.mjs`: rooktest in headless Edge (`cd tests && npm install && npm test`).
 
 ## Let op

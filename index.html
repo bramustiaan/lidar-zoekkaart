@@ -56,6 +56,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 .mon .nogo{color:#c1121f;font-weight:600;margin-top:8px}
 .mon .bes{border-left:3px solid #c1121f;padding-left:8px;margin:8px 0}
 .mon .an img{width:100%;margin-top:8px;border-radius:4px}.mon .zk{border-left:3px solid #ffc53d;padding-left:8px;margin:8px 0;font-weight:600}
+.anleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.anleg span{display:flex;align-items:center;gap:6px}.anleg i{display:inline-block;width:20px;height:14px;box-sizing:border-box}
 .mon .src{padding-left:18px;margin:4px 0}.mon .src li{margin:4px 0}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .gps a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;cursor:pointer}
@@ -127,7 +128,13 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 </section>
 
 <section>
-<h2>4. Mijn plekken</h2>
+<h2>4. Claude-analyse</h2>
+<label><input type="checkbox" id="anOn"> Claude-analyse op de kaart tonen</label>
+<p class="mut">Wat Claude in de hoogtedata zag, als vlakken en lijnen op de kaart. Tik op een vorm voor uitleg. Nu voor Lichtenberg en Slot Ulft.</p>
+<div class="anleg"><span><i style="background:#00b4d8;height:4px"></i>oude gracht</span><span><i style="border:2px dashed #0b4f8a;background:#0b4f8a33"></i>lager terrein</span><span><i style="background:#ff7b0099;border:2px solid #ff7b00"></i>mogelijke huisplaats</span><span><i style="border:2px solid #ff7b00;background:#ff7b0026"></i>verhoogde zone</span><span><i style="background:#c1121f55;border:2px solid #c1121f"></i>beschermd, niet zoeken</span><span><i style="border:2px dashed #6a4c93;background:#6a4c9338"></i>onzeker</span><span><i style="border-top:3px dashed #444;height:0"></i>moderne sloot</span></div>
+</section>
+<section>
+<h2>5. Mijn plekken</h2>
 <button id="mark">Plek markeren</button>
 <div id="spots"></div>
 <div class="row" style="margin-top:8px"><button id="kml">Download KML</button><button id="gpx">Download GPX</button></div>
@@ -177,7 +184,7 @@ proj4.defs('EPSG:28992',RD);
 const res=[...Array(16)].map((_,i)=>3251.206502413005/2**i);
 const crs=new L.Proj.CRS('EPSG:28992',RD,{origin:[-30515500,31112400],resolutions:res});
 const map=L.map('map',{crs,center:[51.965,6.29],zoom:7,minZoom:4,maxZoom:15});
-for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340],['mon',380]]) map.createPane(n).style.zIndex=z;
+for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340],['ana',360],['mon',380]]) map.createPane(n).style.zIndex=z;
 map.getPane('lidar').style.pointerEvents='none';
 map.getPane('labels').style.pointerEvents='none';
 
@@ -254,7 +261,7 @@ function sitePopup(s){
  return `<div class="mon"><b>${esc(s.n)}</b>
  <div class="mut">${esc(s.t)}${s.y?', vanaf '+esc(s.y):''}</div>
  ${i?`<p>${esc(i.s)}</p>${i.bes?`<div class="bes">${esc(i.bes)}</div>`:''}
-  ${i.an?`<details class="an"><summary>Hoogteanalyse</summary><div class="mut">Gemaakt met Claude, ${esc(i.an.d)}. Muren en funderingen zijn in hoogtedata meestal niet te zien.</div>${i.an.t.map(x=>`<p>${esc(x)}</p>`).join('')}<div class="zk">${esc(i.an.z)}</div>${i.an.img.map(([c,u])=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(c)}" loading="lazy"></a><div class="mut">${esc(c)}</div>`).join('')}</details>`:''}
+  ${i.an?`<details class="an"><summary>Hoogteanalyse</summary><button class="anbtn" style="margin-top:6px">Toon analyse op de kaart</button><div class="mut">Gemaakt met Claude, ${esc(i.an.d)}. Muren en funderingen zijn in hoogtedata meestal niet te zien.</div>${i.an.t.map(x=>`<p>${esc(x)}</p>`).join('')}<div class="zk">${esc(i.an.z)}</div>${i.an.img.map(([c,u])=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(c)}" loading="lazy"></a><div class="mut">${esc(c)}</div>`).join('')}</details>`:''}
   <details><summary>Bronnen (${i.b.length+1})</summary><ul class="src">${i.b.map(([t,u])=>`<li>${link(t,u)}</li>`).join('')}<li>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</li></ul></details>`
  :`<div>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</div>`}
  <div style="margin-top:6px">${link('Open in Google Maps',`https://www.google.com/maps?q=${s.la},${s.lo}`)}</div>
@@ -263,7 +270,7 @@ function sitePopup(s){
 const siteMarkers=SITES.map(s=>{
  const m=L.circleMarker([s.la,s.lo],{radius:7,color:'#fff',weight:2,fillColor:'#0b4f8a',fillOpacity:1});
  m.bindPopup(()=>sitePopup(s),{maxWidth:340,maxHeight:420});
- m.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.go');b&&b.addEventListener('click',()=>{map.closePopup();map.setView([s.la,s.lo],11);map.once('moveend',loadLidar)})});
+ m.on('popupopen',e=>{const ab=e.popup.getElement().querySelector('.anbtn');ab&&ab.addEventListener('click',()=>{showAnalyse(true);map.closePopup();map.setView([s.la,s.lo],Math.max(map.getZoom(),10))});const b=e.popup.getElement().querySelector('.go');b&&b.addEventListener('click',()=>{map.closePopup();map.setView([s.la,s.lo],11);map.once('moveend',loadLidar)})});
  m.addTo(siteLayer); return m;
 });
 fetch('site-info.json').then(r=>r.json()).then(j=>{
@@ -278,6 +285,36 @@ function listSites(){
 $('q').addEventListener('input',listSites); listSites();
 $('sites').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const s=SITES[d.dataset.i];map.setView([s.la,s.lo],11);siteMarkers[d.dataset.i].openPopup();document.body.classList.remove('open')});
 $('sitesOn').addEventListener('change',e=>e.target.checked?siteLayer.addTo(map):map.removeLayer(siteLayer));
+
+// Claude-analyse: vormen uit analyse/vormen.json (RD-coördinaten)
+const AN_STIJL={
+ gracht:{color:'#00b4d8',weight:5,opacity:.95},
+ laag:{color:'#0b4f8a',weight:2,dashArray:'6 4',fillColor:'#0b4f8a',fillOpacity:.2},
+ kern:{color:'#ff7b00',weight:3,fillColor:'#ff7b00',fillOpacity:.45},
+ hoog:{color:'#ff7b00',weight:2,fillColor:'#ff7b00',fillOpacity:.15},
+ verboden:{color:'#c1121f',weight:3,fillColor:'#c1121f',fillOpacity:.3},
+ onzeker:{color:'#6a4c93',weight:2.5,dashArray:'6 4',fillColor:'#6a4c93',fillOpacity:.22},
+ modern:{color:'#444',weight:3,dashArray:'6 6'}};
+const anLayer=L.layerGroup(); let anLoaded=false;
+function loadAnalyse(){
+ if(anLoaded) return; anLoaded=true;
+ fetch('analyse/vormen.json').then(r=>r.json()).then(j=>{
+  for(const v of j.vormen){
+   const st={pane:'ana',...AN_STIJL[v.soort]};
+   const ll=a=>a.map(([x,y])=>toLL(x,y));
+   const lay=v.type==='line'?L.polyline(ll(v.rd),st):L.polygon(v.rd.map(ll),st);
+   lay.bindTooltip(esc(v.naam),{sticky:true});
+   lay.bindPopup(`<div class="mon"><b>${esc(v.naam)}</b><p>${esc(v.tekst)}</p><div class="mut">Claude-analyse van de hoogtedata, ${esc(j.datum)}. Een interpretatie, geen bewijs.</div></div>`,{maxWidth:300});
+   lay.addTo(anLayer);
+  }
+ }).catch(()=>{anLoaded=false});
+}
+function showAnalyse(on){
+ $('anOn').checked=on; localStorage.setItem('zoekkaartAnalyse',on?'1':'0');
+ if(on){loadAnalyse();anLayer.addTo(map)} else map.removeLayer(anLayer);
+}
+$('anOn').addEventListener('change',e=>showAnalyse(e.target.checked));
+if(localStorage.getItem('zoekkaartAnalyse')==='1') showAnalyse(true);
 
 // Rijksmonumenten (vlakken) van de RCE
 const monLayer=L.layerGroup().addTo(map);
