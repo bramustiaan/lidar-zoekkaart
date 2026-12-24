@@ -73,10 +73,11 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 
 <section>
 <h2>1. Hoogtedata laden</h2>
-<p class="mut">Zoom in op een gebied en laad de hoogtedata voor het kaartbeeld (maximaal 2 bij 2 kilometer). Hoe kleiner het gebied, hoe scherper.</p>
+<p class="mut">Zoom in op een gebied en laad de hoogtedata voor het kaartbeeld, met deze knop of met ▦ op de kaart (maximaal 2 bij 2 kilometer). Hoe kleiner het gebied, hoe scherper.</p>
 <button class="main" id="load">Hoogtedata laden voor dit beeld</button>
 <div class="prog"><i id="bar"></i></div>
 <p class="mut" id="stat">Nog niets geladen.</p>
+<label><input type="checkbox" id="lidarOn" checked> Hoogtekaart tonen</label>
 <label>Weergave
 <select id="mode">
 <option value="lrm">Lokaal reliëf (beste voor greppels en heuvels)</option>
@@ -256,7 +257,15 @@ fetch('https://service.pdok.nl/rce/ps-ch/wfs/v1_0?service=WFS&version=2.0.0&requ
 $('monOn').addEventListener('change',e=>e.target.checked?monLayer.addTo(map):map.removeLayer(monLayer));
 
 // Hoogtedata
-let D=null, overlay=null;
+let D=null, overlay=null, lidarOn=true, lidarBtn=null;
+// Hoogtekaart aan/uit: vinkje in het menu en knop op de kaart blijven gelijk
+function showLidar(on){
+ lidarOn=on;
+ $('lidarOn').checked=on;
+ if(lidarBtn){lidarBtn.classList.toggle('on',on&&!!D);lidarBtn.setAttribute('aria-pressed',String(on))}
+ if(!overlay) return;
+ if(on) overlay.addTo(map); else map.removeLayer(overlay);
+}
 async function loadLidar(){
  const b=map.getBounds(), sw=toRD(b.getSouthWest()), ne=toRD(b.getNorthEast());
  const cx=(sw.x+ne.x)/2, cy=(sw.y+ne.y)/2;
@@ -282,6 +291,7 @@ async function loadLidar(){
   D={z,W,H,bb,cell:(bb[2]-bb[0])/W};
   $('bar').style.width='100%';
   $('stat').textContent=`Geladen: ${Math.round(bb[2]-bb[0])} bij ${Math.round(bb[3]-bb[1])} meter, ${D.cell.toFixed(2)} meter per pixel.`+(nd/z.length>.3?' Lege vlakken zijn gebouwen of water.':'');
+  showLidar(true);
   render();
  }catch(err){$('stat').textContent='Laden mislukt: '+err.message}
  $('load').disabled=false;
@@ -325,7 +335,8 @@ function render(){
  ctx.putImageData(img,0,0);
  const bb=D.bb, bounds=L.latLngBounds(toLL(bb[0],bb[1]),toLL(bb[2],bb[3]));
  if(overlay) map.removeLayer(overlay);
- overlay=L.imageOverlay(cv.toDataURL(),bounds,{pane:'lidar',opacity:$('lop').value/100}).addTo(map);
+ overlay=L.imageOverlay(cv.toDataURL(),bounds,{pane:'lidar',opacity:$('lop').value/100});
+ if(lidarOn) overlay.addTo(map);
 }
 let tm; const later=()=>{clearTimeout(tm);tm=setTimeout(render,120)};
 $('mode').addEventListener('change',render);
@@ -399,6 +410,16 @@ const Gps=L.Control.extend({options:{position:'topleft'},onAdd(){
  });
  return d;}});
 new Gps().addTo(map);
+
+// Knop op de kaart: hoogtekaart aan/uit (laadt eerst data als er nog niets is)
+const LidarBtn=L.Control.extend({options:{position:'topleft'},onAdd(){
+ const d=L.DomUtil.create('div','leaflet-bar gps'), a=L.DomUtil.create('a','lidar-btn',d);
+ a.title='Hoogtekaart aan/uit'; a.setAttribute('role','button'); a.setAttribute('aria-label','Hoogtekaart aan of uit'); a.textContent='▦';
+ L.DomEvent.disableClickPropagation(d);
+ a.addEventListener('click',()=>{if(!D){loadLidar();return} showLidar(!lidarOn)});
+ lidarBtn=a; return d;}});
+new LidarBtn().addTo(map);
+$('lidarOn').addEventListener('change',e=>showLidar(e.target.checked));
 map.on('locationfound',e=>{
  if(!me){meAcc=L.circle(e.latlng,{radius:e.accuracy,color:'#0b4f8a',weight:1,fillOpacity:.12}).addTo(map);
   me=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map)}
