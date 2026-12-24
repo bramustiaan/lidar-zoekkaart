@@ -15,7 +15,25 @@
     "Monumentenregister 16074",
     "https://monumentenregister.cultureelerfgoed.nl/monumenten/16074"
    ]
-  ]
+  ],
+  "an": {
+   "d": "24 december 2026",
+   "t": [
+    "De afgeplatte burchtheuvel is duidelijk te zien: een blok dat meer dan 50 centimeter hoger ligt dan de omgeving (vakken F6 tot G7 in het reliëfbeeld). De lagere zones eromheen (E7, F8 en de band G6 tot H6) kunnen restanten van de slotgracht zijn.",
+    "De smalle gebogen sloot rond het bos ten noorden ervan is een moderne watergang. Op de kaart van 1850 loopt hij niet zo."
+   ],
+   "z": "Niet zoeken: de heuvel is rijksmonument 16074. In de app staat er geen rood vlak omdat het monument als punt in het register staat, maar het is wel beschermd. Blijf ook van de grond direct eromheen af.",
+   "img": [
+    [
+     "Lokaal reliëf (600 m, vakken van 50 m)",
+     "analyse/slot-ulft-relief.jpg"
+    ],
+    [
+     "Kaart 1850, zelfde uitsnede",
+     "analyse/slot-ulft-1850.jpg"
+    ]
+   ]
+  }
  },
  "Q116791704": {
   "s": "Kleine verdedigbare havezate ten zuiden van Silvolde, ontstaan uit een boerenhoeve. Amateurarcheologen vonden sporen van bebouwing uit de 10e tot 12e eeuw. In 1462 kocht Bernt, de bastaardzoon van Wisch, het goed en kreeg hij er de rechtsmacht over: de heerlijkheid Lichtenberg. Rond 1500 is het huis in de strijd tussen Gelre en Kleef meerdere keren ingenomen en in brand gestoken. Rond 1650 liet de familie Van Laer het herstellen en lanen aanleggen; in de jaren 1660 kwam er een nieuwe gracht, gevoed door de Schouwbeek. Op het landgoed stonden een watermolen (genoemd van 1663 tot 1728) en twee galgen. Het huis werd rond 1860 gesloopt. Op de hoogtekaart is het terrein een heel flauwe verhoging, de 'lichte berg'.",
@@ -29,7 +47,26 @@
     "Rapport 'Verdwenen kastelen in de gemeente Oude IJsselstreek' (2011), hoofdstuk 2.3",
     "https://edepot.wur.nl/181215"
    ]
-  ]
+  ],
+  "an": {
+   "d": "24 december 2026",
+   "t": [
+    "De gebogen sloot aan de westkant van de akker heeft dezelfde boog als de gracht op de kaart van 1850. Een deel van de oude slotgracht ligt er dus nog als sloot. Het verschil van 10 tot 20 meter komt waarschijnlijk door kleine onnauwkeurigheden in de oude kaart.",
+    "Midden op de akker ligt een licht verhoogd plateau van ongeveer 40 bij 35 meter, 10 tot 20 centimeter hoger dan de omgeving, met een iets lagere rand eromheen (vakken E5 tot F6 in het reliëfbeeld). Ten noorden (E2 tot F3) en oosten (G5 tot H6) liggen nog twee verhoogde zones. Dat past bij een omgracht huiseiland met een voorburcht.",
+    "De verschillen zijn klein: na 160 jaar ploegen zie je vooral ploegsporen. Zet \"Ruis onderdrukken\" op normaal en de straal op 20 tot 25 meter om het plateau te zien."
+   ],
+   "z": "Interessant: het plateau en de rand daarvan, en de binnenbocht van de oude gracht. Daar lag het huis en daar werd afval gegooid. Vraag eerst bij de gemeente Oude IJsselstreek na of het terrein beschermd is.",
+   "img": [
+    [
+     "Lokaal reliëf (250 m, vakken van 25 m)",
+     "analyse/lichtenberg-relief.jpg"
+    ],
+    [
+     "Kaart 1850, zelfde uitsnede",
+     "analyse/lichtenberg-1850.jpg"
+    ]
+   ]
+  }
  },
  "Q16070451": {
   "s": "Voormalig kasteel tussen Ulft en Gendringen, nu ingeklemd in een woonwijk. Het huis wordt in 1350 voor het eerst genoemd en bleef tot eind 18e eeuw een leen van Huis Bergh. In 1391 belegerd door Evert van Ulft en daarna hersteld, met een hoofdburcht en een voorburcht. Vanaf 1448 was het twee eeuwen van de familie Van Aeswijn. Op een tekening uit 1720 is het al verkleind tot boerderij; het huidige huis is waarschijnlijk een vleugel van het oude slot en werd in 1982 gerestaureerd. Interessant voor zoekers: archieven noemen tussen 1320 en 1479 ook een oudere 'den aelden berch toe Wesenthorst', waarschijnlijk een burchtheuvel bij Sinderen. Die is nooit teruggevonden; het rapport uit 2011 vermoedt hem bij de veldnaam 'de Horst'.",

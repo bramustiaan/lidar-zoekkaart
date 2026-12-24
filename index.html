@@ -55,6 +55,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 .mon details summary{cursor:pointer;color:light-dark(#0b4f8a,#8cbcff);font-weight:600;min-height:32px;display:flex;align-items:center}
 .mon .nogo{color:#c1121f;font-weight:600;margin-top:8px}
 .mon .bes{border-left:3px solid #c1121f;padding-left:8px;margin:8px 0}
+.mon .an img{width:100%;margin-top:8px;border-radius:4px}.mon .zk{border-left:3px solid #ffc53d;padding-left:8px;margin:8px 0;font-weight:600}
 .mon .src{padding-left:18px;margin:4px 0}.mon .src li{margin:4px 0}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .gps a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;cursor:pointer}
@@ -176,7 +177,7 @@ proj4.defs('EPSG:28992',RD);
 const res=[...Array(16)].map((_,i)=>3251.206502413005/2**i);
 const crs=new L.Proj.CRS('EPSG:28992',RD,{origin:[-30515500,31112400],resolutions:res});
 const map=L.map('map',{crs,center:[51.965,6.29],zoom:7,minZoom:4,maxZoom:15});
-for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340]]) map.createPane(n).style.zIndex=z;
+for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340],['mon',380]]) map.createPane(n).style.zIndex=z;
 map.getPane('lidar').style.pointerEvents='none';
 map.getPane('labels').style.pointerEvents='none';
 
@@ -253,6 +254,7 @@ function sitePopup(s){
  return `<div class="mon"><b>${esc(s.n)}</b>
  <div class="mut">${esc(s.t)}${s.y?', vanaf '+esc(s.y):''}</div>
  ${i?`<p>${esc(i.s)}</p>${i.bes?`<div class="bes">${esc(i.bes)}</div>`:''}
+  ${i.an?`<details class="an"><summary>Hoogteanalyse</summary><div class="mut">Gemaakt met Claude, ${esc(i.an.d)}. Muren en funderingen zijn in hoogtedata meestal niet te zien.</div>${i.an.t.map(x=>`<p>${esc(x)}</p>`).join('')}<div class="zk">${esc(i.an.z)}</div>${i.an.img.map(([c,u])=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(c)}" loading="lazy"></a><div class="mut">${esc(c)}</div>`).join('')}</details>`:''}
   <details><summary>Bronnen (${i.b.length+1})</summary><ul class="src">${i.b.map(([t,u])=>`<li>${link(t,u)}</li>`).join('')}<li>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</li></ul></details>`
  :`<div>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</div>`}
  <div style="margin-top:6px">${link('Open in Google Maps',`https://www.google.com/maps?q=${s.la},${s.lo}`)}</div>
@@ -313,7 +315,7 @@ Promise.all([fetch('https://service.pdok.nl/rce/ps-ch/wfs/v1_0?service=WFS&versi
    f.geometry.coordinates=conv(f.geometry.coordinates);
    const nr=f.properties.ciCitation.replace(/\/$/,'').split('/').pop(), m=info[nr]||{};
    const arch=m.a==='archeologisch';
-   L.geoJSON(f,{style:{color:'#c1121f',weight:arch?4:2,dashArray:arch?null:'8 5',fillColor:'#c1121f',fillOpacity:arch?.18:.07}})
+   L.geoJSON(f,{pane:'mon',style:{color:'#c1121f',weight:arch?4:2,dashArray:arch?null:'8 5',fillColor:'#c1121f',fillOpacity:arch?.18:.07}})
     .bindPopup(()=>monPopup(f,m),{maxWidth:340,maxHeight:380})
     .bindTooltip(esc(monTitle(m,f.properties.text)),{sticky:true})
     .addTo(monLayer);
