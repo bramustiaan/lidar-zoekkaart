@@ -18,6 +18,9 @@ ongeveer een minuut online.
   Handmatig onderzocht; nu de 10 plekken het dichtst bij Ulft. Alleen feiten uit de bronnen.
 - `monumenten-info.json`: naam/beschrijving per rijksmonumentvlak (RCE linked data),
   ververs met `tools/update_monumenten.py`.
+- `archeologie-oij.json`: dubbelbestemmingen Waarde - Archeologie uit het bestemmingsplan Buitengebied
+  Oude IJsselstreek 2017 (GML van ruimtelijkeplannen.nl, RD, vereenvoudigd op 0,75 m). Alleen buitengebied.
+  De PDOK-WMS `kadaster/plu` toont alle dubbelbestemmingen en negeert filters, daarom een eigen bestand.
 - `sw.js`: service worker. **Verhoog `CACHE` (zoekkaart-vN) bij elke release**, anders zien
   geïnstalleerde apps de oude versie.
 - `tools/analyse_plek.py naam x_rd y_rd [grootte_m] [contrast]`: maakt beelden (lokaal reliëf 10 en 25 m,

@@ -123,6 +123,8 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 <h2>3. Kastelen en havezaten</h2>
 <label><input type="checkbox" id="sitesOn" checked> Toon op kaart (blauw, met gele rand: uitgebreide info en bronnen)</label>
 <label><input type="checkbox" id="monOn" checked> Beschermde rijksmonumenten (rood: niet zoeken)</label>
+<label><input type="checkbox" id="archOn"> Archeologische waarden gemeente Oude IJsselstreek</label>
+<div class="anleg" id="archLeg" hidden><span><i style="background:#7b000099;border:2px solid #7b0000"></i>waarde 1: elke grondbewerking vergunningplichtig</span><span><i style="background:#d0000066;border:2px solid #d00000"></i>waarde 2: vanaf 50 m², dieper dan 30 cm</span><span><i style="background:#f48c0655;border:2px solid #f48c06"></i>verwachting 1: vanaf 250 m²</span><span><i style="background:#ffba0844;border:2px solid #e0a000"></i>verwachting 2: vanaf 1.000 m²</span><span><i style="background:#fff3b066;border:2px solid #c9b458"></i>verwachting 3: vanaf 5.000 m²</span><p class="mut">Uit het bestemmingsplan Buitengebied 2017, nu onderdeel van het omgevingsplan. Alleen het buitengebied; dorpskernen staan er niet in. Tik op een vlak voor de regels.</p></div>
 <input type="search" id="q" placeholder="Zoek op naam, bijvoorbeeld Wisch">
 <div id="sites"></div>
 <p class="mut">Bron: Wikidata, binnen 22 kilometer van Doetinchem. Ook verdwenen kastelen waar alleen een terrein over is.</p>
@@ -186,7 +188,7 @@ proj4.defs('EPSG:28992',RD);
 const res=[...Array(16)].map((_,i)=>3251.206502413005/2**i);
 const crs=new L.Proj.CRS('EPSG:28992',RD,{origin:[-30515500,31112400],resolutions:res});
 const map=L.map('map',{crs,center:[51.965,6.29],zoom:7,minZoom:4,maxZoom:15});
-for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340],['ana',360],['mon',380]]) map.createPane(n).style.zIndex=z;
+for(const [n,z] of [['base',200],['hist',260],['lidar',320],['labels',340],['arch',350],['ana',360],['mon',380]]) map.createPane(n).style.zIndex=z;
 map.getPane('lidar').style.pointerEvents='none';
 map.getPane('labels').style.pointerEvents='none';
 
@@ -329,6 +331,34 @@ function showAnalyse(on){
 }
 $('anOn').addEventListener('change',e=>showAnalyse(e.target.checked));
 if(localStorage.getItem('zoekkaartAnalyse')==='1') showAnalyse(true);
+
+// Archeologische waarden Oude IJsselstreek (dubbelbestemmingen uit het bestemmingsplan Buitengebied)
+const ARCH={
+ 'Waarde - Archeologie 1':{c:'#7b0000',f:.4,t:'Bekende archeologische waarde. Voor elke grondbewerking is een omgevingsvergunning nodig, zonder ondergrens voor diepte of oppervlakte: graven, woelen, diepploegen, egaliseren, sloten graven of dempen en de bodem meer dan 1 meter ophogen.'},
+ 'Waarde - Archeologie 2':{c:'#d00000',f:.3,t:'Archeologische waarde. Een omgevingsvergunning is nodig voor grondbewerking dieper dan 30 centimeter over meer dan 50 m².'},
+ 'Waarde - Archeologische verwachting 1':{c:'#f48c06',f:.22,t:'Hoge archeologische verwachting. Een omgevingsvergunning is nodig voor grondbewerking dieper dan 30 centimeter over meer dan 250 m².'},
+ 'Waarde - Archeologische verwachting 2':{c:'#e0a000',f:.18,t:'Gematigde archeologische verwachting. Een omgevingsvergunning is nodig voor grondbewerking dieper dan 30 centimeter over meer dan 1.000 m².'},
+ 'Waarde - Archeologische verwachting 3':{c:'#c9b458',f:.2,t:'Specifieke archeologische verwachting (rivierdal). Een omgevingsvergunning is nodig voor grondbewerking dieper dan 30 centimeter over meer dan 5.000 m².'}};
+const archLayer=L.layerGroup(); let archLoaded=false;
+function loadArch(){
+ if(archLoaded) return; archLoaded=true;
+ fetch('archeologie-oij.json').then(r=>r.json()).then(j=>{
+  const ll=r=>r.map(([x,y])=>toLL(x,y));
+  for(const v of j.vlakken){
+   const s=ARCH[v.n]||{c:'#888',f:.15,t:''};
+   const lay=L.polygon(v.g.map(p=>p.map(ll)),{pane:'arch',color:s.c,weight:1.5,fillColor:s.c,fillOpacity:s.f});
+   lay.bindTooltip(esc(v.n),{sticky:true});
+   lay.bindPopup(`<div class="mon"><b>${esc(v.n)}</b><p>${esc(s.t)}</p><div class="mut">Bron: ${esc(j.bron)}, nu onderdeel van het omgevingsplan. Ondiep zoeken binnen de bouwvoor valt meestal onder de grens, maar controleer het bij de gemeente; dit is geen juridisch advies.</div><div style="margin-top:6px">${link('Regels in het bestemmingsplan',j.regels)}</div></div>`,{maxWidth:320});
+   lay.addTo(archLayer);
+  }
+ }).catch(()=>{archLoaded=false});
+}
+function showArch(on){
+ $('archOn').checked=on; $('archLeg').hidden=!on; localStorage.setItem('zoekkaartArch',on?'1':'0');
+ if(on){loadArch();archLayer.addTo(map)} else map.removeLayer(archLayer);
+}
+$('archOn').addEventListener('change',e=>showArch(e.target.checked));
+if(localStorage.getItem('zoekkaartArch')==='1') showArch(true);
 
 // Rijksmonumenten (vlakken) van de RCE
 const monLayer=L.layerGroup().addTo(map);
