@@ -20,6 +20,9 @@ ongeveer een minuut online.
   ververs met `tools/update_monumenten.py`.
 - `sw.js`: service worker. **Verhoog `CACHE` (zoekkaart-vN) bij elke release**, anders zien
   geïnstalleerde apps de oude versie.
+- `tools/analyse_plek.py naam x_rd y_rd [grootte_m] [contrast]`: maakt beelden (lokaal reliëf 10 en 25 m,
+  schaduw, kaart 1850, luchtfoto) met lettervakken in `analyses/naam/` om met Claude Code te bekijken.
+  Die map staat in .gitignore.
 - `tests/smoke.mjs`: rooktest in headless Edge (`cd tests && npm install && npm test`).
 
 ## Let op
