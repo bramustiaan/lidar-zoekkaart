@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lidar zoekkaart Achterhoek</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f1217">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zoekkaart">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#5a606b,#9aa1ad);--line:light-dark(#e3e5ea,#262b34);--red:#c1121f;--blue:#0b4f8a;--acc:#ff4a1c;--field:light-dark(#f3f4f6,#181c23)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;display:grid;grid-template-columns:360px 1fr;overflow:hidden}
+#panel{overflow-y:auto;border-right:1px solid var(--line);padding:18px 18px 40px}
+#map{height:100vh;height:100dvh;background:#d9d9d9}
+h1{font:600 26px/1.1 Literata,Georgia,serif;margin:0 0 4px}
+h2{font-size:15px;margin:22px 0 8px}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:13px}
+section{border-top:1px solid var(--line);margin-top:16px}
+label{display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer}
+label:has(select),label:has(input[type=range]){display:grid;gap:2px;margin:10px 0}
+select,input[type=text],input[type=search],textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);width:100%}
+input[type=range]{width:100%}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;width:100%}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--blue)}
+.legend{display:flex;height:10px;border-radius:2px;background:linear-gradient(90deg,#0b4f8a,#fff,#c1121f);margin:6px 0 2px}
+.lg{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#sites{max-height:220px;overflow-y:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px}
+#sites div{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+#sites div:hover{background:var(--field)}
+#sites small{color:var(--mut)}
+#spots div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
+.warn{border-left:4px solid var(--red);padding:2px 0 2px 12px}
+#read{position:absolute;z-index:500;left:376px;bottom:12px;background:var(--bg);color:var(--ink);padding:6px 10px;border-radius:6px;font-size:13px;box-shadow:0 1px 4px #0004;pointer-events:none}
+#toggle{display:none}
+.leaflet-container{font:inherit}
+.leaflet-popup-content textarea{min-height:70px;margin:6px 0}
+.leaflet-popup-content a{color:var(--blue)}
+.mark-mode #map{cursor:crosshair}
+.gps a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;cursor:pointer}
+.gps a.on{background:#0b4f8a!important;color:#fff!important}
+@media(max-width:800px){
+ body{grid-template-columns:1fr;grid-template-rows:1fr}
+ #map{height:100vh;height:100dvh}
+ #panel{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:62vh;background:var(--bg);border-top:1px solid var(--line);border-right:0;transform:translateY(calc(100% - 56px));transition:transform .2s}
+ body.open #panel{transform:none}
+ #toggle{display:block;position:sticky;top:-18px;margin:-18px -18px 10px;width:calc(100% + 36px);border-radius:0;border:0;border-bottom:1px solid var(--line)}
+ #read{left:10px;bottom:66px}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+</head>
+<body>
+<aside id="panel">
+<button id="toggle">Menu</button>
+<h1>Lidar zoekkaart Achterhoek</h1>
+<p class="mut">Hoogtedata (AHN), luchtfoto en historische kaarten van de omgeving Doetinchem. Zoek naar sporen van verdwenen kastelen, havezaten en erven uit 1400 tot 1800.</p>
+
+<section>
+<h2>1. Hoogtedata laden</h2>
+<p class="mut">Zoom in op een gebied en laad de hoogtedata voor het kaartbeeld (maximaal 2 bij 2 kilometer). Hoe kleiner het gebied, hoe scherper.</p>
+<button class="main" id="load">Hoogtedata laden voor dit beeld</button>
+<div class="prog"><i id="bar"></i></div>
+<p class="mut" id="stat">Nog niets geladen.</p>
+<label>Weergave
+<select id="mode">
+<option value="lrm">Lokaal reliëf (beste voor greppels en heuvels)</option>
+<option value="mix">Reliëf + lokaal reliëf</option>
+<option value="hs">Schaduwreliëf</option>
+</select></label>
+<label>Hoogtemodel
+<select id="cov"><option value="dtm_05m">Maaiveld, zonder bomen en gebouwen</option><option value="dsm_05m">Oppervlak, met bomen en gebouwen</option></select></label>
+<label>Contrast <input type="range" id="con" min="5" max="100" value="25"></label>
+<div class="legend"></div><div class="lg"><span>lager (gracht, sloot)</span><span id="conv">±25 cm</span><span>hoger (heuvel, wal)</span></div>
+<label>Straal lokaal reliëf <input type="range" id="rad" min="3" max="40" value="12"></label><p class="mut" id="radv">12 meter: kleine sporen</p>
+<label>Overdrijving schaduw <input type="range" id="exa" min="1" max="10" value="3"></label>
+<label>Doorzichtigheid <input type="range" id="lop" min="0" max="100" value="100"></label>
+</section>
+
+<section>
+<h2>2. Ondergrond en oude kaarten</h2>
+<label><input type="radio" name="base" value="lucht" checked> Luchtfoto (actueel)</label>
+<label><input type="radio" name="base" value="osm"> OpenStreetMap (wegen, namen, paden)</label>
+<label><input type="radio" name="base" value="ahn"> Hoogtekaart, kleur (overzicht)</label>
+<label><input type="radio" name="base" value="none"> Geen</label>
+<label><input type="checkbox" id="histOn"> Historische kaart</label>
+<div class="row"><select id="year">
+<option>1815</option><option selected>1850</option><option>1870</option><option>1900</option><option>1920</option>
+</select></div>
+<label>Doorzichtigheid oude kaart <input type="range" id="hop" min="0" max="100" value="70"></label>
+<p class="mut">Tip: zet de kaart van 1850 aan en zoek gebouwen of grachten die nu verdwenen zijn. Leg daarna de hoogtedata eroverheen.</p>
+</section>
+
+<section>
+<h2>3. Kastelen en havezaten</h2>
+<label><input type="checkbox" id="sitesOn" checked> Toon op kaart (blauw)</label>
+<label><input type="checkbox" id="monOn" checked> Beschermde rijksmonumenten (rood: niet zoeken)</label>
+<input type="search" id="q" placeholder="Zoek op naam, bijvoorbeeld Wisch">
+<div id="sites"></div>
+<p class="mut">Bron: Wikidata, binnen 22 kilometer van Doetinchem. Ook verdwenen kastelen waar alleen een terrein over is.</p>
+</section>
+
+<section>
+<h2>4. Mijn plekken</h2>
+<button id="mark">Plek markeren</button>
+<div id="spots"></div>
+<div class="row" style="margin-top:8px"><button id="kml">Download KML</button><button id="gpx">Download GPX</button></div>
+<p class="mut">Naar Google Maps: open mymaps.google.com, maak een kaart en kies Importeren met het KML-bestand. In de Google Maps app staat de kaart daarna onder Opgeslagen, Kaarten. Elke plek heeft ook een link die direct in Google Maps opent.</p>
+</section>
+
+<section>
+<h2>Wat zoek je in de hoogtedata?</h2>
+<ul>
+<li><b>Ring of vierkant van een laagte:</b> een gedempte gracht van een verdwenen havezate, kasteel of boerderij.</li>
+<li><b>Licht verhoogd plateau:</b> een oude huisplaats, woonheuvel of kasteelheuvel.</li>
+<li><b>Lange smalle laagtes:</b> oude wegen, holle wegen en perceelgrenzen. Langs oude wegen verloren mensen dingen.</li>
+<li><b>Bolle akkers bij dorpen (essen):</b> eeuwenlang bemest met mest en huisafval. Muntjes en gespen liggen hier verspreid in de bovengrond.</li>
+<li><b>Let op:</b> rechte, evenwijdige lijnen zijn meestal drainage of trekkersporen. Vergelijk met de kaart van 1850.</li>
+</ul>
+</section>
+
+<section class="warn">
+<h2>Spelregels</h2>
+<ul>
+<li>Zoek alleen met toestemming van de grondeigenaar.</li>
+<li>Op rode vlakken (rijksmonumenten) is zoeken en graven verboden.</li>
+<li>Veel gemeenten verbieden graven dieper dan de bouwvoor (ongeveer 30 centimeter) in gebieden met archeologische waarde. Kijk in het omgevingsplan op omgevingswet.overheid.nl of vraag het de gemeente.</li>
+<li>Vondsten die archeologisch kunnen zijn, meld je bij de gemeente (meldplicht). Registreren kan ook bij PAN: portable-antiquities.nl.</li>
+<li>Natuurterreinen van Staatsbosbeheer, Natuurmonumenten en Geldersch Landschap: niet zoeken zonder vergunning.</li>
+</ul>
+<p class="mut">Dit is een samenvatting, geen juridisch advies. De regels verschillen per gemeente.</p>
+</section>
+<p class="mut">Bronnen: AHN via PDOK, luchtfoto Beeldmateriaal Nederland via PDOK, historische kaarten Kadaster Topotijdreis, rijksmonumenten Rijksdienst voor het Cultureel Erfgoed, kastelen Wikidata.</p>
+</aside>
+<div id="map"></div>
+<div id="read" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4leaflet/1.0.2/proj4leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script>
+{
+const SITES=[{"n":"Aardenburg","t":"kasteel","la":51.89683,"lo":6.07808,"y":"1700","q":"Q116259886"},{"n":"Baerle","t":"kasteel","la":51.94625,"lo":6.10056,"y":"1339","q":"Q116780031"},{"n":"Barlham","t":"kasteel","la":51.97838,"lo":6.23887,"y":"","q":"Q2553795"},{"n":"Biesenburg Castle","t":"burcht","la":51.83281,"lo":6.10311,"y":"","q":"Q126823209"},{"n":"Boetselaersborg","t":"burcht","la":51.87306,"lo":6.24306,"y":"","q":"Q2748996"},{"n":"Boswaai","t":"kasteel","la":51.87964,"lo":6.09858,"y":"1468","q":"Q115667663"},{"n":"Burcht van Eldrik","t":"kasteel","la":51.99833,"lo":6.18669,"y":"","q":"Q115655913"},{"n":"De Bijland","t":"archeologische vindplaats","la":51.881,"lo":6.0994,"y":"","q":"Q137652779"},{"n":"De Kemnade","t":"kasteel","la":51.93889,"lo":6.29722,"y":"","q":"Q2502148"},{"n":"De Kemnade","t":"kasteel","la":51.93889,"lo":6.29722,"y":"","q":"Q18774841"},{"n":"De Wildt","t":"kasteel","la":51.8665,"lo":6.38683,"y":"","q":"Q16070438"},{"n":"Enghuizen","t":"kasteel","la":51.9243,"lo":6.07678,"y":"","q":"Q13577372"},{"n":"Fort Pannerden","t":"fort","la":51.88083,"lo":6.02722,"y":"","q":"Q1438648"},{"n":"Harenatium","t":"archeologische vindplaats","la":51.8133,"lo":6.12833,"y":"","q":"Q1585258"},{"n":"Haus Empel","t":"kasteel","la":51.7936,"lo":6.41742,"y":"","q":"Q1590069"},{"n":"Haus Halt","t":"burcht","la":51.8439,"lo":6.09083,"y":"","q":"Q1590151"},{"n":"Haus Heidefeld","t":"manoir","la":51.86327,"lo":6.56018,"y":"","q":"Q114346455"},{"n":"Haus Horst (Warbeyen)","t":"burcht","la":51.81772,"lo":6.22017,"y":"","q":"Q1590223"},{"n":"Haus Offenberg","t":"kasteel","la":51.822,"lo":6.34914,"y":"","q":"Q125421563"},{"n":"Haus Saarbrückerwerd","t":"burcht","la":51.8361,"lo":6.11028,"y":"","q":"Q1292724"},{"n":"Heeckeren","t":"kasteel","la":52.06147,"lo":6.19242,"y":"","q":"Q117379164"},{"n":"Herikhuizen","t":"ruïne","la":52.01925,"lo":6.00453,"y":"","q":"Q2293748"},{"n":"Herwen-Hemeling","t":"archeologische vindplaats","la":51.87194,"lo":6.10361,"y":"","q":"Q112669419"},{"n":"Het Raasink","t":"kasteel","la":52.13131,"lo":6.27297,"y":"","q":"Q117371260"},{"n":"Houberg","t":"kasteel","la":51.87528,"lo":6.14147,"y":"","q":"Q116059491"},{"n":"Huis Hardenberg","t":"kasteel","la":51.8702,"lo":6.39809,"y":"","q":"Q2636860"},{"n":"Huis Kemnade","t":"burcht","la":51.775,"lo":6.29,"y":"1368","q":"Q112115154"},{"n":"Huis Loil","t":"kasteel","la":51.95356,"lo":6.13436,"y":"1357","q":"Q116245883"},{"n":"Huis Loowaard","t":"manoir","la":51.92244,"lo":5.98904,"y":"","q":"Q2349735"},{"n":"Huis Schmithausen","t":"kasteel","la":51.8026,"lo":6.17441,"y":"","q":"Q1590514"},{"n":"Huis te Millingen","t":"kasteel","la":51.86914,"lo":6.03956,"y":"","q":"Q115751979"},{"n":"In de nabijheid van de kapel restanten van een oude kasteelaanleg","t":"kasteel","la":51.90077,"lo":6.44616,"y":"","q":"Q17448104"},{"n":"Kasteel Baer","t":"kasteel","la":51.9889,"lo":6.04452,"y":"","q":"Q2224832"},{"n":"Kasteel Biljoen","t":"burcht","la":51.99667,"lo":5.9925,"y":"","q":"Q1585508"},{"n":"Kasteel Bronkhorst","t":"kasteel","la":52.07626,"lo":6.17691,"y":"","q":"Q1911750"},{"n":"Kasteel Byland","t":"kasteel","la":51.85243,"lo":6.10205,"y":"","q":"Q2698620"},{"n":"Kasteel De Kelder","t":"kasteel","la":51.97783,"lo":6.28286,"y":"","q":"Q138548437"},{"n":"Kasteel De Wildenborch","t":"kasteel","la":52.12153,"lo":6.38433,"y":"1372","q":"Q776148"},{"n":"Kasteel Didam","t":"kasteel","la":51.9263,"lo":6.13233,"y":"","q":"Q18511717"},{"n":"Kasteel Doornenburg","t":"kasteel","la":51.89361,"lo":5.99889,"y":"1400","q":"Q2012221"},{"n":"Kasteel Enghuizen","t":"kasteel","la":52.0151,"lo":6.23284,"y":"","q":"Q3022944"},{"n":"Kasteel Groot Engelenburg","t":"burcht","la":52.09027,"lo":6.13475,"y":"","q":"Q14852070"},{"n":"Kasteel Hackfort","t":"kasteel","la":52.1,"lo":6.27694,"y":"","q":"Q2791288"},{"n":"Kasteel Huize Ruurlo","t":"burcht","la":52.07886,"lo":6.44505,"y":"","q":"Q4989654"},{"n":"Kasteel Keppel","t":"kasteel","la":51.99354,"lo":6.22714,"y":"","q":"Q2769348"},{"n":"Kasteel Lichtenvoorde","t":"kasteel","la":51.9886,"lo":6.57,"y":"","q":"Q2236138"},{"n":"Kasteel Middachten","t":"kasteel","la":52.01917,"lo":6.06972,"y":"","q":"Q2325697"},{"n":"Kasteel Reuversweerd","t":"kasteel","la":52.10813,"lo":6.19431,"y":"","q":"Q2432205"},{"n":"Kasteel Sevenaer","t":"kasteel","la":51.927,"lo":6.07393,"y":"","q":"Q2685762"},{"n":"Kasteel Sinderen","t":"kasteel","la":51.90113,"lo":6.44764,"y":"","q":"Q2415589"},{"n":"Kasteel Ulenpas","t":"kasteel","la":52.01187,"lo":6.19452,"y":"","q":"Q1958843"},{"n":"Kasteel Upladen","t":"burcht","la":51.89586,"lo":6.24207,"y":"0973","q":"Q174006"},{"n":"Kasteel Wesenthorst","t":"kasteel","la":51.88163,"lo":6.375,"y":"","q":"Q16070451"},{"n":"Kasteel Wisch","t":"kasteel","la":51.9175,"lo":6.35639,"y":"","q":"Q2354245"},{"n":"Kasteelheuvel met funderingsresten","t":"kasteel","la":52.07592,"lo":6.17695,"y":"","q":"Q17442253"},{"n":"Klein Enghuizen","t":"kasteel","la":51.98247,"lo":6.21742,"y":"","q":"Q117381204"},{"n":"Lichtenberg","t":"kasteel","la":51.90086,"lo":6.39467,"y":"","q":"Q116791704"},{"n":"Manhorst","t":"kasteel","la":51.95158,"lo":6.115,"y":"1439","q":"Q116209550"},{"n":"Nederhagen","t":"kasteel","la":51.99981,"lo":5.99383,"y":"","q":"Q117743175"},{"n":"Nederzettingsresten uit de Romeinse en Merovingische tijd","t":"archeologische vindplaats","la":52.13979,"lo":6.19568,"y":"","q":"Q17606631"},{"n":"Oud-Wisch","t":"kasteel","la":51.9306,"lo":6.31698,"y":"","q":"Q2531011"},{"n":"Oude Voorst","t":"kasteel","la":52.15,"lo":6.24333,"y":"","q":"Q117263040"},{"n":"Overhagen","t":"kasteel","la":51.99203,"lo":5.99114,"y":"","q":"Q117743294"},{"n":"Slangenburg","t":"kasteel","la":51.96056,"lo":6.36083,"y":"","q":"Q2534458"},{"n":"Slot Gnadenthal","t":"manoir","la":51.8063,"lo":6.10764,"y":"","q":"Q14551684"},{"n":"Slot Ulft","t":"kasteel","la":51.88558,"lo":6.38985,"y":"","q":"Q1110751"},{"n":"Sterreschans","t":"fort","la":51.88979,"lo":6.02201,"y":"","q":"Q68217847"},{"n":"Ter Dicke","t":"kasteel","la":51.90358,"lo":6.29231,"y":"","q":"Q118107471"},{"n":"Terrein waarin overblijfselen van bewoning","t":"archeologische vindplaats","la":51.85539,"lo":6.0279,"y":"","q":"Q17454224"},{"n":"Terrein waarin resten van een urnenveld","t":"archeologische vindplaats","la":51.94654,"lo":6.59181,"y":"","q":"Q17599038"},{"n":"Terrein waarin resten van kasteel Barlham","t":"archeologische vindplaats","la":51.97833,"lo":6.23904,"y":"","q":"Q17468116"},{"n":"Tolhuis","t":"burcht","la":51.85933,"lo":6.12258,"y":"","q":"Q58879933"},{"n":"Velhorst","t":"kasteel","la":52.1567,"lo":6.33391,"y":"","q":"Q15883346"},{"n":"Zwanenburg","t":"kasteel","la":51.85599,"lo":6.3917,"y":"","q":"Q1860684"},{"n":"kasteel Huis Bergh","t":"kasteel","la":51.87431,"lo":6.24112,"y":"1200","q":"Q17605261"}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Kaartstelsel: Rijksdriehoek, zelfde tegelraster als Kadaster Topotijdreis
+const RD='+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 +k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel +towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 +units=m +no_defs';
+proj4.defs('EPSG:28992',RD);
+const res=[...Array(16)].map((_,i)=>3251.206502413005/2**i);
+const crs=new L.Proj.CRS('EPSG:28992',RD,{origin:[-30515500,31112400],resolutions:res});
+const map=L.map('map',{crs,center:[51.965,6.29],zoom:7,minZoom:4,maxZoom:15});
+for(const [n,z] of [['base',200],['hist',260],['lidar',320]]) map.createPane(n).style.zIndex=z;
+map.getPane('lidar').style.pointerEvents='none';
+
+const toRD=ll=>crs.project(ll);
+const toLL=(x,y)=>crs.unproject(L.point(x,y));
+
+// OpenStreetMap: tegels in webmercator, per tegel omgerekend naar het Rijksdriehoek-raster
+const imgCache=new Map();
+const getImg=u=>{if(!imgCache.has(u)){if(imgCache.size>400)imgCache.delete(imgCache.keys().next().value);
+ imgCache.set(u,new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u}))}return imgCache.get(u)};
+const OSMLayer=L.GridLayer.extend({
+ createTile(c,done){
+  const t=document.createElement('canvas');t.width=t.height=256;const ctx=t.getContext('2d');
+  const z=c.z, ox=c.x*256, oy=c.y*256, ll=(x,y)=>map.unproject(L.point(ox+x,oy+y),z);
+  const cs=[ll(0,0),ll(256,0),ll(0,256),ll(256,256)];
+  const lat=cs[0].lat*Math.PI/180;
+  const zo=Math.max(0,Math.min(19,Math.round(Math.log2(156543.03*Math.cos(lat)/res[z]))));
+  const n=2**zo, tx=lo=>Math.floor((lo+180)/360*n), ty=la=>{const r=la*Math.PI/180;return Math.floor((1-Math.asinh(Math.tan(r))/Math.PI)/2*n)};
+  const lon=x=>x/n*360-180, la2=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI;
+  const x0=tx(Math.min(...cs.map(p=>p.lng))),x1=tx(Math.max(...cs.map(p=>p.lng))),y0=ty(Math.max(...cs.map(p=>p.lat))),y1=ty(Math.min(...cs.map(p=>p.lat)));
+  const jobs=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+   const P=(a,b)=>map.project(L.latLng(la2(b),lon(a)),z).subtract([ox,oy]);
+   const p0=P(x,y),p1=P(x+1,y),p2=P(x,y+1);
+   jobs.push(getImg(`https://tile.openstreetmap.de/${zo}/${x}/${y}.png`).then(im=>{if(!im)return;
+    ctx.setTransform((p1.x-p0.x)/256,(p1.y-p0.y)/256,(p2.x-p0.x)/256,(p2.y-p0.y)/256,p0.x,p0.y);
+    ctx.drawImage(im,-.3,-.3,256.6,256.6)}));
+  }
+  Promise.all(jobs).then(()=>done(null,t));
+  return t;
+ }
+});
+
+// Ondergronden
+const base={
+ osm:new OSMLayer({pane:'base',maxZoom:15,attribution:'© OpenStreetMap-bijdragers'}),
+ lucht:L.tileLayer.wms('https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0',{pane:'base',layers:'Actueel_orthoHR',format:'image/jpeg',version:'1.3.0',maxZoom:15,attribution:'Luchtfoto PDOK'}),
+ ahn:L.tileLayer.wms('https://service.pdok.nl/rws/ahn/wms/v1_0',{pane:'base',layers:'dtm_05m',format:'image/png',version:'1.3.0',maxZoom:15,attribution:'AHN PDOK'}),
+ none:null
+};
+let curBase=base.lucht; curBase.addTo(map);
+document.querySelectorAll('[name=base]').forEach(r=>r.addEventListener('change',()=>{
+ if(curBase) map.removeLayer(curBase);
+ curBase=base[r.value]; if(curBase) curBase.addTo(map);
+}));
+
+let hist=null;
+function setHist(){
+ if(hist){map.removeLayer(hist);hist=null}
+ if(!$('histOn').checked) return;
+ const yr=$('year').value;
+ hist=L.tileLayer('https://tiles.arcgis.com/tiles/nSZVuSZjHpEZZbRo/arcgis/rest/services/Historische_tijdreis_'+yr+'/MapServer/tile/{z}/{y}/{x}',
+  {pane:'hist',maxNativeZoom:11,maxZoom:15,opacity:$('hop').value/100,attribution:'Topotijdreis Kadaster'}).addTo(map);
+}
+$('histOn').addEventListener('change',setHist);
+$('year').addEventListener('change',setHist);
+$('hop').addEventListener('input',()=>hist&&hist.setOpacity($('hop').value/100));
+
+// Kastelen
+const siteLayer=L.layerGroup().addTo(map);
+const siteMarkers=SITES.map(s=>{
+ const m=L.circleMarker([s.la,s.lo],{radius:7,color:'#fff',weight:2,fillColor:'#0b4f8a',fillOpacity:1});
+ m.bindPopup(`<b>${esc(s.n)}</b><br>${esc(s.t)}${s.y?', vanaf '+esc(s.y):''}<br><a href="https://www.wikidata.org/wiki/${esc(s.q)}" target="_blank" rel="noopener">Wikidata</a> · <a href="https://www.google.com/maps?q=${s.la},${s.lo}" target="_blank" rel="noopener">Google Maps</a><br><button class="go" style="margin-top:6px">Hoogtedata hier laden</button>`);
+ m.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.go');b&&b.addEventListener('click',()=>{map.closePopup();map.setView([s.la,s.lo],11);map.once('moveend',loadLidar)})});
+ m.addTo(siteLayer); return m;
+});
+function listSites(){
+ const q=$('q').value.trim().toLowerCase();
+ $('sites').innerHTML=SITES.map((s,i)=>!q||s.n.toLowerCase().includes(q)?`<div data-i="${i}">${esc(s.n)} <small>${esc(s.t)}${s.y?' · '+esc(s.y):''}</small></div>`:'').join('');
+}
+$('q').addEventListener('input',listSites); listSites();
+$('sites').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const s=SITES[d.dataset.i];map.setView([s.la,s.lo],11);siteMarkers[d.dataset.i].openPopup();document.body.classList.remove('open')});
+$('sitesOn').addEventListener('change',e=>e.target.checked?siteLayer.addTo(map):map.removeLayer(siteLayer));
+
+// Rijksmonumenten (vlakken) van de RCE
+const monLayer=L.layerGroup().addTo(map);
+fetch('https://service.pdok.nl/rce/ps-ch/wfs/v1_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=ps-ch:rce_inspire_polygons&outputFormat=application/json&bbox=190000,420000,245000,470000,urn:ogc:def:crs:EPSG::28992')
+ .then(r=>r.json()).then(gj=>{
+  const conv=c=>typeof c[0]==='number'?proj4('EPSG:28992','WGS84',c):c.map(conv);
+  for(const f of gj.features){
+   if(f.properties.namespace!=='nlps-rijksmonumenten') continue;
+   f.geometry.coordinates=conv(f.geometry.coordinates);
+   L.geoJSON(f,{style:{color:'#c1121f',weight:3,dashArray:'8 5',fillColor:'#c1121f',fillOpacity:.07}})
+    .bindPopup(`<b>${esc(f.properties.text||'Rijksmonument')}</b><br>Beschermd rijksmonument: niet zoeken of graven.<br><a href="${esc(f.properties.ciCitation)}" target="_blank" rel="noopener">Monumentenregister</a>`)
+    .addTo(monLayer);
+  }
+ }).catch(()=>{$('monOn').parentElement.insertAdjacentHTML('afterend','<p class="mut">Monumenten konden niet worden geladen.</p>')});
+$('monOn').addEventListener('change',e=>e.target.checked?monLayer.addTo(map):map.removeLayer(monLayer));
+
+// Hoogtedata
+let D=null, overlay=null;
+async function loadLidar(){
+ const b=map.getBounds(), sw=toRD(b.getSouthWest()), ne=toRD(b.getNorthEast());
+ const cx=(sw.x+ne.x)/2, cy=(sw.y+ne.y)/2;
+ const w=Math.min(ne.x-sw.x,2000), h=Math.min(ne.y-sw.y,2000);
+ const x0=Math.round(cx-w/2), x1=Math.round(cx+w/2), y0=Math.round(cy-h/2), y1=Math.round(cy+h/2);
+ const px=Math.min(1600,Math.round((x1-x0)/0.5)), py=Math.max(1,Math.round(px*(y1-y0)/(x1-x0)));
+ const cov=$('cov').value;
+ const url=`https://service.pdok.nl/rws/ahn/wcs/v1_0?service=WCS&version=2.0.1&request=GetCoverage&CoverageId=${cov}&format=image/tiff&subset=x(${x0},${x1})&subset=y(${y0},${y1})&scalesize=x(${px}),y(${py})`;
+ $('load').disabled=true; $('bar').style.width='0';
+ $('stat').textContent='Downloaden...';
+ try{
+  const r=await fetch(url); if(!r.ok) throw new Error('server gaf '+r.status);
+  const rd=r.body.getReader(), parts=[]; let got=0;
+  const est=px*py*2.2;
+  for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); got+=value.length;
+   $('bar').style.width=Math.min(95,got/est*100)+'%'; $('stat').textContent=`Downloaden: ${(got/1048576).toFixed(1)} MB`;}
+  const buf=new Uint8Array(got); let o=0; for(const p of parts){buf.set(p,o);o+=p.length}
+  $('stat').textContent='Verwerken...';
+  const tif=await GeoTIFF.fromArrayBuffer(buf.buffer), im=await tif.getImage();
+  const [z]=await im.readRasters(); const bb=im.getBoundingBox();
+  const W=im.getWidth(), H=im.getHeight(); let nd=0;
+  for(let i=0;i<z.length;i++) if(!(z[i]<1e30)){z[i]=NaN;nd++}
+  D={z,W,H,bb,cell:(bb[2]-bb[0])/W};
+  $('bar').style.width='100%';
+  $('stat').textContent=`Geladen: ${Math.round(bb[2]-bb[0])} bij ${Math.round(bb[3]-bb[1])} meter, ${D.cell.toFixed(2)} meter per pixel.`+(nd/z.length>.3?' Lege vlakken zijn gebouwen of water.':'');
+  render();
+ }catch(err){$('stat').textContent='Laden mislukt: '+err.message}
+ $('load').disabled=false;
+}
+$('load').addEventListener('click',loadLidar);
+
+let lrm=null;
+function render(){
+ if(!D) return;
+ const {z,W,H,cell}=D, mode=$('mode').value, k=$('con').value/100, ex=+$('exa').value;
+ const r=Math.max(1,Math.round($('rad').value/cell));
+ // lokaal reliëf: hoogte min gemiddelde in een vierkant met straal r (alleen geldige cellen)
+ const S=new Float64Array((W+1)*(H+1)), C=new Float64Array((W+1)*(H+1));
+ for(let y=0;y<H;y++){let rs=0,rc=0;for(let x=0;x<W;x++){const v=z[y*W+x];if(v===v){rs+=v;rc++}const i=(y+1)*(W+1)+x+1;S[i]=S[i-W-1]+rs;C[i]=C[i-W-1]+rc}}
+ lrm=new Float32Array(W*H);
+ for(let y=0;y<H;y++){const ya=Math.max(0,y-r),yb=Math.min(H,y+r+1);for(let x=0;x<W;x++){const v=z[y*W+x];if(v!==v){lrm[y*W+x]=NaN;continue}
+  const xa=Math.max(0,x-r),xb=Math.min(W,x+r+1),A=ya*(W+1)+xa,B=ya*(W+1)+xb,Cc=yb*(W+1)+xa,Dd=yb*(W+1)+xb;
+  lrm[y*W+x]=v-(S[Dd]-S[B]-S[Cc]+S[A])/(C[Dd]-C[B]-C[Cc]+C[A])}}
+ const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+ const ctx=cv.getContext('2d'), img=ctx.createImageData(W,H), d=img.data;
+ const az=[225,270,315,360].map(a=>{const t=a*Math.PI/180,al=35*Math.PI/180;return[Math.sin(t)*Math.cos(al),Math.cos(t)*Math.cos(al),Math.sin(al)]});
+ const g=(x,y,c)=>{x=x<0?0:x>=W?W-1:x;y=y<0?0:y>=H?H-1:y;const v=z[y*W+x];return v===v?v:c};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x, c=z[i], o=i*4; if(c!==c){d[o+3]=0;continue}
+  let R,G,Bl,sh=1;
+  if(mode!=='lrm'){
+   const a=g(x-1,y-1,c),b=g(x,y-1,c),cc=g(x+1,y-1,c),dd=g(x-1,y,c),f=g(x+1,y,c),gg=g(x-1,y+1,c),hh=g(x,y+1,c),ii=g(x+1,y+1,c);
+   const gx=((cc+2*f+ii)-(a+2*dd+gg))/(8*cell)*ex, gy=((a+2*b+cc)-(gg+2*hh+ii))/(8*cell)*ex;
+   const n=Math.hypot(gx,gy,1); sh=0;
+   for(const v of az) sh+=Math.max(0,(-gx*v[0]-gy*v[1]+v[2])/n);
+   sh/=az.length; sh=Math.min(1,sh*1.25);
+  }
+  if(mode==='hs'){R=G=Bl=sh*255}
+  else{
+   let t=lrm[i]/k; t=t>1?1:t<-1?-1:t;
+   if(t>=0){R=255-t*(255-193);G=255-t*(255-18);Bl=255-t*(255-31)}else{t=-t;R=255-t*(255-11);G=255-t*(255-79);Bl=255-t*(255-138)}
+   if(mode==='mix'){R*=sh;G*=sh;Bl*=sh}
+  }
+  d[o]=R;d[o+1]=G;d[o+2]=Bl;d[o+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ const bb=D.bb, bounds=L.latLngBounds(toLL(bb[0],bb[1]),toLL(bb[2],bb[3]));
+ if(overlay) map.removeLayer(overlay);
+ overlay=L.imageOverlay(cv.toDataURL(),bounds,{pane:'lidar',opacity:$('lop').value/100}).addTo(map);
+}
+let tm; const later=()=>{clearTimeout(tm);tm=setTimeout(render,120)};
+$('mode').addEventListener('change',render);
+for(const id of ['con','rad','exa']) $(id).addEventListener('input',()=>{$('conv').textContent='±'+$('con').value+' cm';const rv=+$('rad').value;$('radv').textContent=rv+' meter: '+(rv<10?'kleine sporen':rv<25?'grachten en huisplaatsen':'grote terreinen en essen');later()});
+$('lop').addEventListener('input',()=>overlay&&overlay.setOpacity($('lop').value/100));
+$('cov').addEventListener('change',()=>{if(D) loadLidar()});
+
+// Hoogte onder de muis
+map.on('mousemove',e=>{
+ if(!D){$('read').hidden=true;return}
+ const p=toRD(e.latlng), x=Math.floor((p.x-D.bb[0])/D.cell), y=Math.floor((D.bb[3]-p.y)/D.cell);
+ if(x<0||y<0||x>=D.W||y>=D.H){$('read').hidden=true;return}
+ const v=D.z[y*D.W+x], l=lrm?lrm[y*D.W+x]:NaN;
+ $('read').hidden=false;
+ $('read').textContent=v===v?`Hoogte ${v.toFixed(2)} m NAP · ${l>=0?'+':''}${Math.round(l*100)} cm t.o.v. omgeving`:'Geen hoogte (gebouw of water)';
+});
+
+// Mijn plekken
+const KEY='lidarAchterhoekSpots';
+let spots=[]; try{spots=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const spotLayer=L.layerGroup().addTo(map);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(spots))}catch(e){}};
+function drawSpots(){
+ spotLayer.clearLayers();
+ spots.forEach(s=>{
+  const m=L.circleMarker([s.la,s.lo],{radius:8,color:'#fff',weight:2,fillColor:'#ff4a1c',fillOpacity:1}).addTo(spotLayer);
+  m.bindPopup(()=>{const el=document.createElement('div');
+   el.innerHTML=`<b>Plek ${s.id}</b><br><span class="mut">${s.la.toFixed(5)}, ${s.lo.toFixed(5)}</span><textarea placeholder="Notitie, bijvoorbeeld: ringvormige greppel, eigenaar vragen"></textarea><a href="https://www.google.com/maps?q=${s.la},${s.lo}" target="_blank" rel="noopener">Open in Google Maps</a><br><button style="margin-top:6px">Verwijderen</button>`;
+   const ta=el.querySelector('textarea'); ta.value=s.note||'';
+   ta.addEventListener('input',()=>{s.note=ta.value;save();listSpots()});
+   el.querySelector('button').addEventListener('click',()=>{spots=spots.filter(t=>t!==s);save();drawSpots();map.closePopup()});
+   return el;});
+  s.m=m;
+ });
+ listSpots();
+}
+function listSpots(){
+ $('spots').innerHTML=spots.length?spots.map((s,i)=>`<div data-i="${i}"><span><b>Plek ${s.id}</b> ${esc((s.note||'').slice(0,40))}</span><span class="mut">${s.la.toFixed(4)}, ${s.lo.toFixed(4)}</span></div>`).join(''):'<p class="mut">Nog geen plekken. Klik op Plek markeren en daarna op de kaart.</p>';
+}
+$('spots').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const s=spots[d.dataset.i];map.setView([s.la,s.lo],Math.max(map.getZoom(),11));s.m.openPopup()});
+let marking=false;
+$('mark').addEventListener('click',()=>{marking=!marking;$('mark').classList.toggle('on',marking);$('mark').textContent=marking?'Klik op de kaart (klik hier om te stoppen)':'Plek markeren';document.body.classList.toggle('mark-mode',marking)});
+map.on('click',e=>{
+ if(!marking) return;
+ const id=spots.reduce((a,s)=>Math.max(a,s.id),0)+1;
+ const s={id,la:+e.latlng.lat.toFixed(6),lo:+e.latlng.lng.toFixed(6),note:'',t:new Date().toLocaleString('nl-NL')};
+ spots.push(s); save(); drawSpots(); s.m.openPopup();
+});
+const clean=()=>spots.map(({m,...s})=>s);
+function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+$('kml').addEventListener('click',()=>download('zoekplekken.kml','application/vnd.google-earth.kml+xml',
+ `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Zoekplekken Achterhoek</name>\n`+
+ clean().map(s=>`<Placemark><name>Plek ${s.id}</name><description>${esc(s.note||'')}</description><Point><coordinates>${s.lo},${s.la},0</coordinates></Point></Placemark>`).join('\n')+'\n</Document></kml>'));
+$('gpx').addEventListener('click',()=>download('zoekplekken.gpx','application/gpx+xml',
+ `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="lidar-zoekkaart" xmlns="http://www.topografix.com/GPX/1/1">\n`+
+ clean().map(s=>`<wpt lat="${s.la}" lon="${s.lo}"><name>Plek ${s.id}</name><desc>${esc(s.note||'')}</desc></wpt>`).join('\n')+'\n</gpx>'));
+drawSpots();
+
+$('toggle').addEventListener('click',()=>document.body.classList.toggle('open'));
+
+// Waar ben ik: GPS-positie volgen
+let me=null, meAcc=null, following=false, firstFix=false;
+const Gps=L.Control.extend({options:{position:'topleft'},onAdd(){
+ const d=L.DomUtil.create('div','leaflet-bar gps'), a=L.DomUtil.create('a','',d);
+ a.title='Waar ben ik'; a.setAttribute('role','button'); a.setAttribute('aria-label','Waar ben ik'); a.textContent='◎';
+ L.DomEvent.disableClickPropagation(d);
+ a.addEventListener('click',()=>{
+  following=!following; a.classList.toggle('on',following);
+  if(following){firstFix=true;map.locate({watch:true,enableHighAccuracy:true,setView:false})}
+  else{map.stopLocate();if(me){map.removeLayer(me);map.removeLayer(meAcc);me=meAcc=null}}
+ });
+ return d;}});
+new Gps().addTo(map);
+map.on('locationfound',e=>{
+ if(!me){meAcc=L.circle(e.latlng,{radius:e.accuracy,color:'#0b4f8a',weight:1,fillOpacity:.12}).addTo(map);
+  me=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map)}
+ else{me.setLatLng(e.latlng);meAcc.setLatLng(e.latlng).setRadius(e.accuracy)}
+ if(firstFix){map.setView(e.latlng,Math.max(map.getZoom(),12));firstFix=false}
+});
+map.on('locationerror',e=>{$('stat').textContent='Locatie niet beschikbaar: '+e.message});
+
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
