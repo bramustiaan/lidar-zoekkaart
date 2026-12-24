@@ -56,6 +56,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 .mon .nogo{color:#c1121f;font-weight:600;margin-top:8px}
 .mon .bes{border-left:3px solid #c1121f;padding-left:8px;margin:8px 0}
 .mon .an img{width:100%;margin-top:8px;border-radius:4px}.mon .zk{border-left:3px solid #ffc53d;padding-left:8px;margin:8px 0;font-weight:600}
+.anlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.anlist button{min-height:40px}
 .anleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.anleg span{display:flex;align-items:center;gap:6px}.anleg i{display:inline-block;width:20px;height:14px;box-sizing:border-box}
 .mon .src{padding-left:18px;margin:4px 0}.mon .src li{margin:4px 0}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
@@ -130,7 +131,8 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 <section>
 <h2>4. Claude-analyse</h2>
 <label><input type="checkbox" id="anOn"> Claude-analyse op de kaart tonen</label>
-<p class="mut">Wat Claude in de hoogtedata zag, als vlakken en lijnen op de kaart. Tik op een vorm voor uitleg. Nu voor Lichtenberg en Slot Ulft.</p>
+<p class="mut">Wat Claude in de hoogtedata zag, als vlakken en lijnen op de kaart. Tik op een vorm voor uitleg. Er is alleen een analyse voor de plekken hieronder.</p>
+<p class="mut" id="anHint" style="color:#c1121f;font-weight:600"></p><div id="anList" class="anlist"></div>
 <div class="anleg"><span><i style="background:#00b4d8;height:4px"></i>oude gracht</span><span><i style="border:2px dashed #0b4f8a;background:#0b4f8a33"></i>lager terrein</span><span><i style="background:#ff7b0099;border:2px solid #ff7b00"></i>mogelijke huisplaats</span><span><i style="border:2px solid #ff7b00;background:#ff7b0026"></i>verhoogde zone</span><span><i style="background:#c1121f55;border:2px solid #c1121f"></i>beschermd, niet zoeken</span><span><i style="border:2px dashed #6a4c93;background:#6a4c9338"></i>onzeker</span><span><i style="border-top:3px dashed #444;height:0"></i>moderne sloot</span></div>
 </section>
 <section>
@@ -299,6 +301,8 @@ const anLayer=L.layerGroup(); let anLoaded=false;
 function loadAnalyse(){
  if(anLoaded) return; anLoaded=true;
  fetch('analyse/vormen.json').then(r=>r.json()).then(j=>{
+  const qs=[...new Set(j.vormen.map(v=>v.q))];
+  $('anList').innerHTML=qs.map(q=>{const i=SITES.findIndex(s=>s.q===q);return i<0?'':`<button data-i="${i}">Ga naar ${esc(SITES[i].n)}</button>`}).join('');
   for(const v of j.vormen){
    const st={pane:'ana',...AN_STIJL[v.soort]};
    const ll=a=>a.map(([x,y])=>toLL(x,y));
@@ -307,11 +311,21 @@ function loadAnalyse(){
    lay.bindPopup(`<div class="mon"><b>${esc(v.naam)}</b><p>${esc(v.tekst)}</p><div class="mut">Claude-analyse van de hoogtedata, ${esc(j.datum)}. Een interpretatie, geen bewijs.</div></div>`,{maxWidth:300});
    lay.addTo(anLayer);
   }
+  anHint();
  }).catch(()=>{anLoaded=false});
 }
+function anHint(){
+ let zicht=false; const b=map.getBounds();
+ anLayer.eachLayer(l=>{if(b.intersects(l.getBounds())) zicht=true});
+ $('anHint').textContent=$('anOn').checked&&anLoaded&&anLayer.getLayers().length&&!zicht?'Hier is nog geen analyse. Kies een plek hieronder, of vraag Claude om deze plek te analyseren.':'';
+}
+map.on('moveend',anHint);
+$('anList').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const s=SITES[d.dataset.i];showAnalyse(true);map.setView([s.la,s.lo],12);document.body.classList.remove('open')});
+loadAnalyse();
 function showAnalyse(on){
  $('anOn').checked=on; localStorage.setItem('zoekkaartAnalyse',on?'1':'0');
  if(on){loadAnalyse();anLayer.addTo(map)} else map.removeLayer(anLayer);
+ anHint();
 }
 $('anOn').addEventListener('change',e=>showAnalyse(e.target.checked));
 if(localStorage.getItem('zoekkaartAnalyse')==='1') showAnalyse(true);
