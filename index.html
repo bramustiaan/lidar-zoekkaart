@@ -54,6 +54,8 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 .mon{font-size:14px;line-height:1.45}.mon>b{font-size:15px;display:block;margin-bottom:2px}.mon div{margin:3px 0}.mon p{margin:8px 0}
 .mon details summary{cursor:pointer;color:light-dark(#0b4f8a,#8cbcff);font-weight:600;min-height:32px;display:flex;align-items:center}
 .mon .nogo{color:#c1121f;font-weight:600;margin-top:8px}
+.mon .bes{border-left:3px solid #c1121f;padding-left:8px;margin:8px 0}
+.mon .src{padding-left:18px;margin:4px 0}.mon .src li{margin:4px 0}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .gps a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;cursor:pointer}
 .gps a.on{background:#0b4f8a!important;color:#fff!important}
@@ -114,7 +116,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 
 <section>
 <h2>3. Kastelen en havezaten</h2>
-<label><input type="checkbox" id="sitesOn" checked> Toon op kaart (blauw)</label>
+<label><input type="checkbox" id="sitesOn" checked> Toon op kaart (blauw, met gele rand: uitgebreide info en bronnen)</label>
 <label><input type="checkbox" id="monOn" checked> Beschermde rijksmonumenten (rood: niet zoeken)</label>
 <input type="search" id="q" placeholder="Zoek op naam, bijvoorbeeld Wisch">
 <div id="sites"></div>
@@ -232,15 +234,33 @@ $('hop').addEventListener('input',()=>hist&&hist.setOpacity($('hop').value/100))
 
 // Kastelen
 const siteLayer=L.layerGroup().addTo(map);
+// Uitgebreide informatie per plek (samenvatting, bescherming, bronnen), zie site-info.json
+let SINFO={};
+const link=(t,u)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+function sitePopup(s){
+ const i=SINFO[s.q];
+ return `<div class="mon"><b>${esc(s.n)}</b>
+ <div class="mut">${esc(s.t)}${s.y?', vanaf '+esc(s.y):''}</div>
+ ${i?`<p>${esc(i.s)}</p>${i.bes?`<div class="bes">${esc(i.bes)}</div>`:''}
+  <details><summary>Bronnen (${i.b.length+1})</summary><ul class="src">${i.b.map(([t,u])=>`<li>${link(t,u)}</li>`).join('')}<li>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</li></ul></details>`
+ :`<div>${link('Wikidata','https://www.wikidata.org/wiki/'+s.q)}</div>`}
+ <div style="margin-top:6px">${link('Open in Google Maps',`https://www.google.com/maps?q=${s.la},${s.lo}`)}</div>
+ <button class="go" style="margin-top:8px">Hoogtedata hier laden</button></div>`;
+}
 const siteMarkers=SITES.map(s=>{
  const m=L.circleMarker([s.la,s.lo],{radius:7,color:'#fff',weight:2,fillColor:'#0b4f8a',fillOpacity:1});
- m.bindPopup(`<b>${esc(s.n)}</b><br>${esc(s.t)}${s.y?', vanaf '+esc(s.y):''}<br><a href="https://www.wikidata.org/wiki/${esc(s.q)}" target="_blank" rel="noopener">Wikidata</a> · <a href="https://www.google.com/maps?q=${s.la},${s.lo}" target="_blank" rel="noopener">Google Maps</a><br><button class="go" style="margin-top:6px">Hoogtedata hier laden</button>`);
+ m.bindPopup(()=>sitePopup(s),{maxWidth:340,maxHeight:420});
  m.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.go');b&&b.addEventListener('click',()=>{map.closePopup();map.setView([s.la,s.lo],11);map.once('moveend',loadLidar)})});
  m.addTo(siteLayer); return m;
 });
+fetch('site-info.json').then(r=>r.json()).then(j=>{
+ SINFO=j;
+ SITES.forEach((s,i)=>{if(SINFO[s.q]) siteMarkers[i].setStyle({color:'#ffc53d',weight:3}).setRadius(8)});
+ listSites();
+}).catch(()=>{});
 function listSites(){
  const q=$('q').value.trim().toLowerCase();
- $('sites').innerHTML=SITES.map((s,i)=>!q||s.n.toLowerCase().includes(q)?`<div data-i="${i}">${esc(s.n)} <small>${esc(s.t)}${s.y?' · '+esc(s.y):''}</small></div>`:'').join('');
+ $('sites').innerHTML=SITES.map((s,i)=>!q||s.n.toLowerCase().includes(q)?`<div data-i="${i}">${esc(s.n)} <small>${esc(s.t)}${s.y?' · '+esc(s.y):''}${SINFO[s.q]?' · <b>uitgebreide info</b>':''}</small></div>`:'').join('');
 }
 $('q').addEventListener('input',listSites); listSites();
 $('sites').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const s=SITES[d.dataset.i];map.setView([s.la,s.lo],11);siteMarkers[d.dataset.i].openPopup();document.body.classList.remove('open')});
