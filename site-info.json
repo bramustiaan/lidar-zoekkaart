@@ -117,7 +117,7 @@
  },
  "Q1860684": {
   "s": "Kasteel bij Megchelen, op een natuurlijke verhoging langs de Oude IJssel, die ook de grachten voedde. Een heer van Swane wordt in 1272 genoemd. In 1425 belegerde hertog Arnold van Egmond het kasteel, dat zich binnen een week overgaf en daarna een Gelders leen werd. Van 1462 tot in de 17e eeuw was het van de familie Van Raesfelt, die een voorburcht en een huiskapel bouwde. In 1580 plunderden Spaanse troepen het. In 1805 werd de gracht gedempt en in 1901 werd het kasteel gesloopt. Van de voorburchttoren rest alleen een laag muurtje. Op een luchtfoto uit 1935 zijn de laatste grachten nog te zien; bij de ruilverkaveling van 1958 tot 1962 is het terrein geëgaliseerd. In 1663 stond op het landgoed een steenoven (veldnaam Tichelmaat).",
-  "bes": "Rijksmonument 16066: de torenruïne en de fundamenten van het kasteel. Dit monument staat als punt in het register en heeft daarom geen rood vlak op de kaart.",
+  "bes": "Rijksmonument 16066: de torenruïne en de fundamenten van het kasteel. Het monument staat als punt in het register en heeft daarom geen rood vlak in de monumentenlaag. Het register noemt wel een perceel: dat staat als rood vlak in de laag Claude-analyse en beslaat bijna het hele kasteelterrein.",
   "b": [
    [
     "Wikipedia: Zwanenburg (Megchelen)",
@@ -131,7 +131,26 @@
     "Monumentenregister 16066",
     "https://monumentenregister.cultureelerfgoed.nl/monumenten/16066"
    ]
-  ]
+  ],
+  "an": {
+   "d": "24 december 2026",
+   "t": [
+    "Op de plek van de torenruïne staat een boom met een klein verhoogd punt eronder (vak G7 in het reliëfbeeld). Daaromheen ligt licht verhoogd terrein, 10 tot 30 centimeter hoger (H6 tot I7). Op de kaart van 1850 ligt hier het omgrachte kasteelterrein.",
+    "Een rechte rug van ongeveer 12 meter breed loopt van de weg naar het kasteelterrein (E8 tot H6). Op de kaart van 1850 loopt daar een weg; dit is waarschijnlijk de oude toegangsweg.",
+    "Ten zuiden daarvan ligt een duidelijke laagte van ongeveer 90 bij 50 meter (E9 tot G9). Dat kan een rest van de buitengracht zijn, maar ook een afgegraven stuk bij het erf. De grachten zelf zijn niet meer te zien: die zijn in 1805 gedempt en het terrein is bij de ruilverkaveling van 1958 tot 1962 geëgaliseerd."
+   ],
+   "z": "Niet zoeken: volgens het monumentenregister valt bijna het hele kasteelterrein binnen het beschermde perceel van monument 16066. Zet de laag Claude-analyse aan om de grens te zien. Daarbuiten kun je met toestemming van de eigenaar zoeken, bijvoorbeeld langs de oude toegangsweg buiten het perceel.",
+   "img": [
+    [
+     "Lokaal reliëf (600 m, vakken van 50 m)",
+     "analyse/zwanenburg-relief.jpg"
+    ],
+    [
+     "Kaart 1850, zelfde uitsnede",
+     "analyse/zwanenburg-1850.jpg"
+    ]
+   ]
+  }
  },
  "Q17448104": {
   "s": "Dit is het beschermde kasteelterrein van Huis Sinderen, bij de Antoniuskapel. Het register beschrijft het als restanten van een oude kasteelaanleg, waarvan de oprijlanen zijn overgebleven. Zie Kasteel Sinderen voor de geschiedenis.",
